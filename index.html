@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LongTail Scout — Solana Token Due-Diligence Agent</title>
+<meta name="description" content="An autonomous agent that screens the long tail of Solana markets and writes grounded due-diligence memos. Data by CoinGecko API.">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦎</text></svg>">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">🦎</div>
+    <div>
+      <h1>LongTail Scout</h1>
+      <p class="tagline">Autonomous due-diligence agent for the long tail of Solana markets</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span id="agent-status" class="pill pill-live" title="Agent state"><span class="dot"></span><span id="agent-status-text">Agent scanning</span></span>
+    <span id="data-mode" class="pill" title="Data source state">Live data</span>
+    <label class="toggle" title="Show which CoinGecko endpoint powers each panel">
+      <input type="checkbox" id="show-api-toggle"> <span>Show the API</span>
+    </label>
+    <button id="wallet-btn" class="btn btn-wallet">Connect Phantom</button>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- Agent console -->
+  <aside class="panel console-panel">
+    <div class="panel-head">
+      <h2>🤖 Agent Console</h2>
+      <span class="api-tag" data-api="onchain/networks/solana/trending_pools · onchain/networks/solana/new_pools · coins/markets">API</span>
+    </div>
+    <p class="panel-sub">The agent scans Solana trending pools, new pools and long-tail coins every 60s, flags movers and risks, and watches your watchlist. Every claim cites its data source.</p>
+    <div class="scan-controls">
+      <button id="scan-now" class="btn btn-small">Scan now</button>
+      <button id="pause-agent" class="btn btn-small btn-ghost">Pause</button>
+      <span id="next-scan" class="muted small"></span>
+    </div>
+    <div id="agent-feed" class="feed" aria-live="polite"></div>
+
+    <div class="panel-head" style="margin-top:18px">
+      <h2>⭐ Watchlist</h2>
+    </div>
+    <div id="watchlist" class="watchlist"></div>
+
+    <div class="panel-head" style="margin-top:18px">
+      <h2>👛 Wallet (read-only)</h2>
+      <span class="api-tag" data-api="Solana JSON-RPC: getBalance · getTokenAccountsByOwner">RPC</span>
+    </div>
+    <div id="wallet-panel" class="wallet-panel">
+      <p class="muted small">Connect Phantom to see your SOL and SPL balances. Read-only: the app never asks for signatures or sends transactions.</p>
+    </div>
+  </aside>
+
+  <!-- Screener + report -->
+  <main class="main-col">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>🔭 Long-Tail Screener</h2>
+        <span class="api-tag" data-api="coins/markets (pages 3–5) · onchain/networks/solana/trending_pools · onchain/networks/solana/new_pools">API</span>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="coins">Long-tail coins</button>
+        <button class="tab" data-tab="trending">Solana trending pools</button>
+        <button class="tab" data-tab="new">New Solana pools</button>
+      </div>
+      <div class="filters">
+        <input id="filter-search" type="search" placeholder="Search name or symbol…">
+        <label>Min liquidity $<input id="filter-liq" type="number" min="0" step="1000" placeholder="0"></label>
+        <label>24h move ≥ <input id="filter-move" type="number" min="0" step="1" placeholder="0">%</label>
+        <select id="filter-risk">
+          <option value="">Any risk</option>
+          <option value="low">Low risk</option>
+          <option value="med">Medium risk</option>
+          <option value="high">High risk</option>
+        </select>
+        <select id="sort-by">
+          <option value="mcap">Sort: market cap</option>
+          <option value="change24">Sort: 24h change</option>
+          <option value="volume">Sort: volume</option>
+          <option value="liq">Sort: liquidity</option>
+          <option value="safety">Sort: safety score</option>
+        </select>
+      </div>
+      <div id="screener-wrap">
+        <table class="screener" id="screener-table">
+          <thead><tr>
+            <th>Token</th><th>Price</th><th>24h</th><th>Market cap</th><th>Volume 24h</th><th>Liquidity</th><th>Safety</th><th></th>
+          </tr></thead>
+          <tbody id="screener-body"><tr><td colspan="8" class="muted">Loading live data…</td></tr></tbody>
+        </table>
+      </div>
+      <p class="muted small" id="screener-note"></p>
+    </section>
+
+    <section class="panel" id="report-panel">
+      <div class="panel-head">
+        <h2>📋 Due-Diligence Report</h2>
+        <span class="api-tag" data-api="coins/{id} · coins/{id}/market_chart · onchain token + pools · Solana RPC mint & largest accounts">API</span>
+      </div>
+      <div class="dd-input">
+        <input id="mint-input" type="text" placeholder="Paste a Solana mint address (e.g. EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v)…">
+        <button id="run-dd" class="btn">Run due diligence</button>
+      </div>
+      <div id="report-body">
+        <p class="muted">Pick a token from the screener, or paste any Solana mint address. The agent gathers price history, liquidity, holder concentration, mint/freeze authority and category comparables, scores the risk with a transparent model, and writes a memo where every figure links to the data behind it.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="footer">
+  <span>Data provided by <a href="https://www.coingecko.com/en/api/" target="_blank" rel="noopener"><strong>CoinGecko API</strong></a></span>
+  <span class="muted">On-chain data provided by <a href="https://www.geckoterminal.com" target="_blank" rel="noopener">GeckoTerminal</a> via CoinGecko onchain endpoints. Solana account data via public Solana JSON-RPC.</span>
+  <span class="muted">LongTail Scout is a research tool, not financial advice. Always verify figures at the source before acting.</span>
+</footer>
+
+<script src="config.js" onerror="window.LTS_CONFIG={}"></script>
+<script src="fallback-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
